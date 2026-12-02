@@ -1,0 +1,20 @@
+[package]
+name = "x-vpn-helper"
+version = "0.1.0"
+edition = "2021"
+description = "Elevated TUN helper for X VPN: runs tun2proxy, restores routes when the app goes away"
+license = "MIT"
+
+[dependencies]
+tun2proxy = "0.8"
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net", "io-util", "signal", "sync"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+# a crate of its own (built first by CI, then embedded into the app), not a member of any workspace
+[workspace]
