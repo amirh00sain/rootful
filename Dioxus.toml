@@ -1,0 +1,13 @@
+[application]
+name = "X VPN"
+
+[bundle]
+identifier = "com.amirh00sain.xvpn"
+publisher = "amirh00sain"
+short_description = "One-button X VPN client"
+icon = ["icons/32x32.png", "icons/128x128.png", "icons/256x256.png", "icons/icon.ico"]
+
+# NOTE: no [bundle.android] table on purpose. An empty table makes dx fail with
+# "missing field `jks_file`" on *every* platform (it parses the whole file).
+# VpnService + consent activity are added by build.rs (android/XVpn.kt);
+# the APK is signed in CI (see .github/workflows/build.yml).
