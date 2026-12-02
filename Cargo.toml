@@ -1,0 +1,69 @@
+[package]
+name = "x-vpn"
+version = "0.1.0"
+edition = "2021"
+description = "One-button Tor / Opera / VeePN / Aether / Psiphon VPN client (Dioxus)"
+license = "MIT"
+
+[dependencies]
+dioxus = { version = "0.7", features = [] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time", "net", "process", "io-util", "sync"] }
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+# Opera engine (src/engine/opera): TLS without SNI, SurfEasy API digest auth, random ids. `ring` only, so it
+# also builds for Android without aws-lc.
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "0.26"
+md-5 = "0.10"
+sha1 = "0.10"
+sha2 = "0.10"
+base64 = "0.22"
+getrandom = "0.2"
+hkdf = "0.12"
+pbkdf2 = "0.12"
+hmac = "0.12"
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem", "x509-parser"] }
+rustls-pemfile = "2"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+open = "5"
+if-addrs = "0.13"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "socks"] }
+flate2 = "1"
+tar = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"
+# TUN fd -> Tor's SOCKS5 listener (virtual DNS, so names are resolved by the Tor exit)
+tun2proxy = "0.8"
+clap = { version = "4", features = ["derive"] }
+
+[features]
+default = ["desktop"]
+desktop = ["dioxus/desktop"]
+mobile = ["dioxus/mobile"]
+# UI preview only: pretends to connect, routes nothing.
+demo = []
+# Bake sidecar/tor-bundle.tar.gz (Tor Expert Bundle, CI downloads it) into the executable;
+# it is unpacked on first run, so AppImage / exe stay single files.
+embed-tor = []
+# Bake sidecar/aether-bundle.tar.gz (aether + pt/psiphon-tunnel-core, CI downloads it from the Aether release) into the
+# executable, unpacked on first run. On Android both ride in lib/<abi>/ (libAether.so, libPsiphon.so).
+embed-aether = []
+
+# Bake sidecar/x-vpn-helper.bin (the elevated TUN helper built from helper/, plus sidecar/wintun.dll on Windows)
+# into the executable; unpacked on first use. CI builds the helper before bundling.
+embed-helper = []
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[workspace]

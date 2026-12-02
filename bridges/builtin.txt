@@ -1,0 +1,13 @@
+# Built-in bridge list, one bridge per line (the "Bridge " prefix is optional).
+# Lines starting with # are ignored.
+#
+# This file is intentionally EMPTY of real bridges: they rotate and get blocked, so paste current
+# ones here (or into <config>/opera-vpn/bridges.txt, which is read first). Sources:
+#   - Tor Browser: Settings > Connection > Bridges > "Request" / built-in list
+#   - https://bridges.torproject.org  (obfs4 / webtunnel)
+#   - Orbot's bundled bridge list
+#
+# Formats:
+#   obfs4 IP:PORT FINGERPRINT cert=... iat-mode=0
+#   webtunnel [PLACEHOLDER-IP]:443 FINGERPRINT url=https://host/path ver=0.0.1
+#   snowflake 192.0.2.3:80 FINGERPRINT fingerprint=... url=... front=... ice=...

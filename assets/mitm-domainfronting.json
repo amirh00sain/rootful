@@ -1,0 +1,4307 @@
+{
+  "__Credits__": {
+    "creator": "@patterniha",
+    "donate1": "USDT (BEP20): 0x76a768B53Ca77B43086946315f0BDF21156bF424",
+    "donate2": "USDT (TRC20): TU5gKvKqcXPn8itp1DouBCwcqGHMemBm8o",
+    "donate3": "TON (TON): UQAc-mZB3y7uxWHKiMmq0ORZEYgycWDWZ4V1k73HsXvTJx-i"
+  },
+  "remarks": "MITM-DomainFronting-v25-merged (oob + fragA + fragB)",
+  "version": {
+    "min": "26.11.23"
+  },
+  "log": {
+    "loglevel": "warning",
+    "dnsLog": false,
+    "access": "none"
+  },
+  "policy": {
+    "levels": {
+      "0": {
+        "uplinkOnly": 0,
+        "downlinkOnly": 0
+      },
+      "12": {
+        "uplinkOnly": 0,
+        "downlinkOnly": 0,
+        "connIdle": 12
+      }
+    }
+  },
+  "dns": {
+    "hosts": {
+      "dns.redirect": [
+        "2606:4700:4700::1111",
+        "2606:4700:4700::1001",
+        "1.1.1.1",
+        "1.0.0.1"
+      ],
+      "cloudflare.redirect": [
+        "2606:4700:4408::ac40:9bd1",
+        "2a06:98c1:3122::",
+        "2a06:98c1:3101::6812:202f",
+        "2a06:98c1:3123::",
+        "188.114.99.0"
+      ],
+      "x.redirect": [
+        "188.114.99.0"
+      ],
+      "fastly.redirect": [
+        "2a04:4e42:200::223",
+        "2a04:4e42::223",
+        "2a04:4e42:400::223",
+        "2a04:4e42:600::223",
+        "151.101.64.223",
+        "151.101.0.223",
+        "151.101.128.223",
+        "151.101.192.223"
+      ]
+    },
+    "servers": [
+      {
+        "address": "fakedns",
+        "domains": [
+          "domain:ir",
+          "geosite:private",
+          "geosite:category-ir",
+          "geosite:category-ai-cn",
+          "geosite:category-ai-!cn",
+          "geosite:category-ai-ru",
+          "domain:cloudflare.com",
+          "geosite:category-speedtest",
+          "geosite:category-ip-geo-detect"
+        ]
+      },
+      {
+        "tag": "no-filter-dns",
+        "address": "h2c+one://one.one.one.one/dns-query",
+        "timeoutMs": 12000,
+        "finalQuery": true
+      },
+      {
+        "tag": "domestic-dns",
+        "address": "localhost",
+        "domains": [
+          "domain:ir",
+          "geosite:private",
+          "geosite:category-ir",
+          "geosite:category-ai-cn",
+          "geosite:category-ai-!cn",
+          "geosite:category-ai-ru",
+          "domain:cloudflare.com",
+          "geosite:category-speedtest",
+          "geosite:category-ip-geo-detect"
+        ],
+        "timeoutMs": 12000,
+        "finalQuery": true
+      }
+    ],
+    "queryStrategy": "UseSystem",
+    "useSystemHosts": true,
+    "serveStale": true,
+    "skipHostsWhenFakeEnable": true
+  },
+  "inbounds": [
+    {
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "port": 10808,
+      "protocol": "mixed",
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "fakedns",
+          "tls",
+          "http",
+          "quic"
+        ],
+        "routeOnly": false
+      },
+      "settings": {
+        "udp": true,
+        "ip": "127.0.0.1"
+      }
+    },
+    {
+      "tag": "tls-decrypt-h11",
+      "listen": "127.0.0.1",
+      "port": 11666,
+      "protocol": "tunnel",
+      "settings": {
+        "network": "tcp",
+        "rewritePort": 443,
+        "followRedirect": true
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "alpn": [
+            "http/1.1",
+            "h2"
+          ],
+          "certificates": [
+            {
+              "usage": "issue",
+              "certificateFile": "mycert.crt",
+              "keyFile": "mycert.key"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "tls-decrypt-h211",
+      "listen": "127.0.0.1",
+      "port": 11777,
+      "protocol": "tunnel",
+      "settings": {
+        "network": "tcp",
+        "rewritePort": 443,
+        "followRedirect": true
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ],
+          "certificates": [
+            {
+              "usage": "issue",
+              "certificateFile": "mycert.crt",
+              "keyFile": "mycert.key"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "block",
+      "protocol": "block"
+    },
+    {
+      "tag": "tcp-direct",
+      "protocol": "direct",
+      "streamSettings": {
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32
+          }
+        }
+      }
+    },
+    {
+      "tag": "udp-direct",
+      "protocol": "direct",
+      "streamSettings": {
+        "sockopt": {
+          "domainStrategy": "ForceIPv6v4"
+        }
+      }
+    },
+    {
+      "tag": "dns-out",
+      "protocol": "dns",
+      "settings": {
+        "userLevel": 12
+      }
+    },
+    {
+      "tag": "redirect-out-h11",
+      "protocol": "direct",
+      "settings": {
+        "redirect": "127.0.0.1:11666"
+      }
+    },
+    {
+      "tag": "redirect-out-h211",
+      "protocol": "direct",
+      "settings": {
+        "redirect": "127.0.0.1:11777"
+      }
+    },
+    {
+      "tag": "tcp-oob",
+      "protocol": "direct",
+      "streamSettings": {
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "43"
+                ],
+                "delays": [
+                  "30"
+                ],
+                "maxSplit": "2"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "dialMode": "oob.0,0",
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32
+          }
+        }
+      }
+    },
+    {
+      "tag": "tcp-oob-cloudflare",
+      "protocol": "direct",
+      "settings": {
+        "redirect": "cloudflare.redirect:0"
+      },
+      "streamSettings": {
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "43"
+                ],
+                "delays": [
+                  "30"
+                ],
+                "maxSplit": "2"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "dialMode": "oob.0,0",
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-dns",
+      "protocol": "direct",
+      "settings": {
+        "redirect": "dns.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "www.microsoft.com",
+          "verifyPeerCertByName": "fromMitM,www.microsoft.com,www.google.com,dns.google,cloudflare-dns.com,one.one.one.one",
+          "alpn": [
+            "fromMitM"
+          ],
+          "tlsHandshakeTimeout": 12000,
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpHandshakeTimeout": 12000,
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-fastly",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        },
+        "redirect": "fastly.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "www.python.org",
+          "verifyPeerCertByName": "fromMitM,www.python.org,pypi.org,pythonhosted.org,www.khanacademy.org,fastly.com,www.fastly.com,developer.fastly.com,www.reddit.com,github.githubassets.com,github.com,github.io,raw.githubusercontent.com",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-google",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        }
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "www.google.com",
+          "verifyPeerCertByName": "fromMitM,www.google.com,dns.google,www.googlevideo.com,www.youtube.com",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-meta",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        }
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "www.microsoft.com",
+          "verifyPeerCertByName": "fromMitM,www.google.com,www.microsoft.com,www.whatsapp.com,www.facebook.com,www.ar.meta.com,www.fb.com,www.whatsapp.net,www.atlassolutions.com,www.secure.facebook.com,www.extern.facebook.com,www.internet.org,www.oculus.com,www.wit.ai,www.facebook-dns.com,www.instagram.com,www.meta.com,www.external-disputes.meta.com,www.fbe2e.com,www.cloud.x2p.facebook.net,www.secure.latest.facebook.com,www.accounts.meta.com",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-frommitm-try",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        }
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "fromMitM",
+          "verifyPeerCertByName": "fromMitM",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "fallback": {
+            "noResponseFallbackDialerProxy": "tcp-oob",
+            "maxBufferSize": 16384,
+            "waitMs": 2000,
+            "passPrimaryConnAddress": true
+          },
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-cloudflare-try",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        },
+        "redirect": "cloudflare.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "fromMitM",
+          "verifyPeerCertByName": "fromMitM",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "fallback": {
+            "noResponseFallbackDialerProxy": "tcp-oob",
+            "maxBufferSize": 16384,
+            "waitMs": 2000,
+            "passPrimaryConnAddress": true
+          },
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-cloudflare",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        },
+        "redirect": "cloudflare.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "fromMitM",
+          "verifyPeerCertByName": "fromMitM",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "43"
+                ],
+                "delays": [
+                  "30"
+                ],
+                "maxSplit": "2"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "dialMode": "oob.0,0",
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-x",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        },
+        "redirect": "x.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "fromMitM",
+          "verifyPeerCertByName": "fromMitM",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "43"
+                ],
+                "delays": [
+                  "30"
+                ],
+                "maxSplit": "2"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "dialMode": "oob.0,0",
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "udp-noises",
+      "protocol": "direct",
+      "streamSettings": {
+        "sockopt": {
+          "domainStrategy": "ForceIPv6v4"
+        },
+        "finalmask": {
+          "udp": [
+            {
+              "type": "noise",
+              "settings": {
+                "reset": "28",
+                "noise": [
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "block-fraga",
+      "protocol": "block"
+    },
+    {
+      "tag": "tcp-direct-fraga",
+      "protocol": "direct",
+      "streamSettings": {
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32
+          }
+        }
+      }
+    },
+    {
+      "tag": "udp-direct-fraga",
+      "protocol": "direct",
+      "streamSettings": {
+        "sockopt": {
+          "domainStrategy": "ForceIPv6v4"
+        }
+      }
+    },
+    {
+      "tag": "dns-out-fraga",
+      "protocol": "dns",
+      "settings": {
+        "userLevel": 12
+      }
+    },
+    {
+      "tag": "redirect-out-h11-fraga",
+      "protocol": "direct",
+      "settings": {
+        "redirect": "127.0.0.1:11666"
+      }
+    },
+    {
+      "tag": "redirect-out-h211-fraga",
+      "protocol": "direct",
+      "settings": {
+        "redirect": "127.0.0.1:11777"
+      }
+    },
+    {
+      "tag": "tcp-fragment-tls-fraga",
+      "protocol": "direct",
+      "streamSettings": {
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "tlshello",
+                "lengths": [
+                  "6",
+                  "32",
+                  "1"
+                ],
+                "delays": [
+                  "0"
+                ],
+                "maxSplit": "0"
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "48",
+                  "1"
+                ],
+                "delays": [
+                  "1"
+                ],
+                "maxSplit": "11"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32
+          }
+        }
+      }
+    },
+    {
+      "tag": "tcp-fragment-tls-cloudflare-fraga",
+      "protocol": "direct",
+      "settings": {
+        "redirect": "cloudflare.redirect:0"
+      },
+      "streamSettings": {
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "tlshello",
+                "lengths": [
+                  "6",
+                  "32",
+                  "1"
+                ],
+                "delays": [
+                  "0"
+                ],
+                "maxSplit": "0"
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "48",
+                  "1"
+                ],
+                "delays": [
+                  "1"
+                ],
+                "maxSplit": "11"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-dns-fraga",
+      "protocol": "direct",
+      "settings": {
+        "redirect": "dns.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "www.microsoft.com",
+          "verifyPeerCertByName": "fromMitM,www.microsoft.com,www.google.com,dns.google,cloudflare-dns.com,one.one.one.one",
+          "alpn": [
+            "fromMitM"
+          ],
+          "tlsHandshakeTimeout": 12000,
+          "fingerprint": "unsafe",
+          "enableSessionResumption": true,
+          "cipherSuites": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "tlshello",
+                "lengths": [
+                  "6",
+                  "99",
+                  "1"
+                ],
+                "delays": [
+                  "0"
+                ],
+                "maxSplit": "0"
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "115",
+                  "1"
+                ],
+                "delays": [
+                  "1"
+                ],
+                "maxSplit": "11"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpHandshakeTimeout": 12000,
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-fastly-fraga",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        },
+        "redirect": "fastly.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "www.python.org",
+          "verifyPeerCertByName": "fromMitM,www.python.org,pypi.org,pythonhosted.org,www.khanacademy.org,fastly.com,www.fastly.com,developer.fastly.com,www.reddit.com,github.githubassets.com,github.com,github.io,raw.githubusercontent.com",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-google-fraga",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        }
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "www.google.com",
+          "verifyPeerCertByName": "fromMitM,www.google.com,dns.google,www.googlevideo.com,www.youtube.com",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-meta-fraga",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        }
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "www.microsoft.com",
+          "verifyPeerCertByName": "fromMitM,www.google.com,www.microsoft.com,www.whatsapp.com,www.facebook.com,www.ar.meta.com,www.fb.com,www.whatsapp.net,www.atlassolutions.com,www.secure.facebook.com,www.extern.facebook.com,www.internet.org,www.oculus.com,www.wit.ai,www.facebook-dns.com,www.instagram.com,www.meta.com,www.external-disputes.meta.com,www.fbe2e.com,www.cloud.x2p.facebook.net,www.secure.latest.facebook.com,www.accounts.meta.com",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-frommitm-try-fraga",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        }
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "fromMitM",
+          "verifyPeerCertByName": "fromMitM",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "fallback": {
+            "noResponseFallbackDialerProxy": "tcp-fragment-tls-fraga",
+            "maxBufferSize": 16384,
+            "waitMs": 2000,
+            "passPrimaryConnAddress": true
+          },
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-cloudflare-fraga",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        },
+        "redirect": "cloudflare.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "fromMitM",
+          "verifyPeerCertByName": "fromMitM",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "unsafe",
+          "enableSessionResumption": true,
+          "cipherSuites": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "tlshello",
+                "lengths": [
+                  "6",
+                  "99",
+                  "1"
+                ],
+                "delays": [
+                  "0"
+                ],
+                "maxSplit": "0"
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "115",
+                  "1"
+                ],
+                "delays": [
+                  "1"
+                ],
+                "maxSplit": "11"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-x-fraga",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        },
+        "redirect": "x.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "fromMitM",
+          "verifyPeerCertByName": "fromMitM",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "unsafe",
+          "enableSessionResumption": true,
+          "cipherSuites": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "tlshello",
+                "lengths": [
+                  "6",
+                  "99",
+                  "1"
+                ],
+                "delays": [
+                  "0"
+                ],
+                "maxSplit": "0"
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "115",
+                  "1"
+                ],
+                "delays": [
+                  "1"
+                ],
+                "maxSplit": "11"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "udp-noises-fraga",
+      "protocol": "direct",
+      "streamSettings": {
+        "sockopt": {
+          "domainStrategy": "ForceIPv6v4"
+        },
+        "finalmask": {
+          "udp": [
+            {
+              "type": "noise",
+              "settings": {
+                "reset": "28",
+                "noise": [
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "block-fragb",
+      "protocol": "block"
+    },
+    {
+      "tag": "tcp-direct-fragb",
+      "protocol": "direct",
+      "streamSettings": {
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32
+          }
+        }
+      }
+    },
+    {
+      "tag": "udp-direct-fragb",
+      "protocol": "direct",
+      "streamSettings": {
+        "sockopt": {
+          "domainStrategy": "ForceIPv6v4"
+        }
+      }
+    },
+    {
+      "tag": "dns-out-fragb",
+      "protocol": "dns",
+      "settings": {
+        "userLevel": 12
+      }
+    },
+    {
+      "tag": "redirect-out-h11-fragb",
+      "protocol": "direct",
+      "settings": {
+        "redirect": "127.0.0.1:11666"
+      }
+    },
+    {
+      "tag": "redirect-out-h211-fragb",
+      "protocol": "direct",
+      "settings": {
+        "redirect": "127.0.0.1:11777"
+      }
+    },
+    {
+      "tag": "tcp-fragment-tls-fragb",
+      "protocol": "direct",
+      "streamSettings": {
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "tlshello",
+                "lengths": [
+                  "0",
+                  "38",
+                  "1"
+                ],
+                "delays": [
+                  "0"
+                ],
+                "maxSplit": "0"
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "48",
+                  "1"
+                ],
+                "delays": [
+                  "1"
+                ],
+                "maxSplit": "11"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32
+          }
+        }
+      }
+    },
+    {
+      "tag": "tcp-fragment-tls-cloudflare-fragb",
+      "protocol": "direct",
+      "settings": {
+        "redirect": "cloudflare.redirect:0"
+      },
+      "streamSettings": {
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "tlshello",
+                "lengths": [
+                  "0",
+                  "38",
+                  "1"
+                ],
+                "delays": [
+                  "0"
+                ],
+                "maxSplit": "0"
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "48",
+                  "1"
+                ],
+                "delays": [
+                  "1"
+                ],
+                "maxSplit": "11"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-dns-fragb",
+      "protocol": "direct",
+      "settings": {
+        "redirect": "dns.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "www.microsoft.com",
+          "verifyPeerCertByName": "fromMitM,www.microsoft.com,www.google.com,dns.google,cloudflare-dns.com,one.one.one.one",
+          "alpn": [
+            "fromMitM"
+          ],
+          "tlsHandshakeTimeout": 12000,
+          "fingerprint": "unsafe",
+          "enableSessionResumption": true,
+          "cipherSuites": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "tlshello",
+                "lengths": [
+                  "0",
+                  "105",
+                  "1"
+                ],
+                "delays": [
+                  "0"
+                ],
+                "maxSplit": "0"
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "115",
+                  "1"
+                ],
+                "delays": [
+                  "1"
+                ],
+                "maxSplit": "11"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpHandshakeTimeout": 12000,
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-fastly-fragb",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        },
+        "redirect": "fastly.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "www.python.org",
+          "verifyPeerCertByName": "fromMitM,www.python.org,pypi.org,pythonhosted.org,www.khanacademy.org,fastly.com,www.fastly.com,developer.fastly.com,www.reddit.com,github.githubassets.com,github.com,github.io,raw.githubusercontent.com",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-google-fragb",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        }
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "www.google.com",
+          "verifyPeerCertByName": "fromMitM,www.google.com,dns.google,www.googlevideo.com,www.youtube.com",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-meta-fragb",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        }
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "www.microsoft.com",
+          "verifyPeerCertByName": "fromMitM,www.google.com,www.microsoft.com,www.whatsapp.com,www.facebook.com,www.ar.meta.com,www.fb.com,www.whatsapp.net,www.atlassolutions.com,www.secure.facebook.com,www.extern.facebook.com,www.internet.org,www.oculus.com,www.wit.ai,www.facebook-dns.com,www.instagram.com,www.meta.com,www.external-disputes.meta.com,www.fbe2e.com,www.cloud.x2p.facebook.net,www.secure.latest.facebook.com,www.accounts.meta.com",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-frommitm-try-fragb",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        }
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "fromMitM",
+          "verifyPeerCertByName": "fromMitM",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "hellochrome_120",
+          "enableSessionResumption": true
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "fallback": {
+            "noResponseFallbackDialerProxy": "tcp-fragment-tls-fragb",
+            "maxBufferSize": 16384,
+            "waitMs": 2000,
+            "passPrimaryConnAddress": true
+          },
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-cloudflare-fragb",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        },
+        "redirect": "cloudflare.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "fromMitM",
+          "verifyPeerCertByName": "fromMitM",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "unsafe",
+          "enableSessionResumption": true,
+          "cipherSuites": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "tlshello",
+                "lengths": [
+                  "0",
+                  "105",
+                  "1"
+                ],
+                "delays": [
+                  "0"
+                ],
+                "maxSplit": "0"
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "115",
+                  "1"
+                ],
+                "delays": [
+                  "1"
+                ],
+                "maxSplit": "11"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "tls-repack-x-fragb",
+      "protocol": "direct",
+      "settings": {
+        "close": {
+          "timeoutMs": 30,
+          "removeHeaderSpace": true
+        },
+        "redirect": "x.redirect:0"
+      },
+      "streamSettings": {
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "fromMitM",
+          "verifyPeerCertByName": "fromMitM",
+          "alpn": [
+            "fromMitM"
+          ],
+          "fingerprint": "unsafe",
+          "enableSessionResumption": true,
+          "cipherSuites": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"
+        },
+        "finalmask": {
+          "tcp": [
+            {
+              "type": "merge",
+              "settings": {
+                "times": 100,
+                "delayMs": 30,
+                "maxBytes": 16384
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "tlshello",
+                "lengths": [
+                  "0",
+                  "105",
+                  "1"
+                ],
+                "delays": [
+                  "0"
+                ],
+                "maxSplit": "0"
+              }
+            },
+            {
+              "type": "fragment",
+              "settings": {
+                "packets": "1-1",
+                "lengths": [
+                  "115",
+                  "1"
+                ],
+                "delays": [
+                  "1"
+                ],
+                "maxSplit": "11"
+              }
+            }
+          ]
+        },
+        "sockopt": {
+          "tcpUserTimeout": 4000,
+          "domainStrategy": "ForceIP",
+          "happyEyeballs": {
+            "tryDelayMs": 300,
+            "prioritizeIPv6": true,
+            "interleave": 4,
+            "assuranceFirstInterleave": true,
+            "maxConcurrentTry": 32,
+            "successDefinition": "tlshandshakecomplete"
+          }
+        }
+      }
+    },
+    {
+      "tag": "udp-noises-fragb",
+      "protocol": "direct",
+      "streamSettings": {
+        "sockopt": {
+          "domainStrategy": "ForceIPv6v4"
+        },
+        "finalmask": {
+          "udp": [
+            {
+              "type": "noise",
+              "settings": {
+                "reset": "28",
+                "noise": [
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  },
+                  {
+                    "rand": "1200-1230",
+                    "delay": "10"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "routing": {
+    "domainStrategy": "IPOnDemand",
+    "rules": [
+      {
+        "outboundTag": "tcp-direct",
+        "inboundTag": [
+          "domestic-dns"
+        ],
+        "network": "tcp"
+      },
+      {
+        "outboundTag": "udp-direct",
+        "inboundTag": [
+          "domestic-dns"
+        ],
+        "network": "udp"
+      },
+      {
+        "outboundTag": "tls-repack-dns",
+        "inboundTag": [
+          "no-filter-dns"
+        ]
+      },
+      {
+        "outboundTag": "dns-out",
+        "port": 53
+      },
+      {
+        "outboundTag": "block",
+        "domain": [
+          "geosite:category-ads-all",
+          "geosite:category-doh"
+        ]
+      },
+      {
+        "outboundTag": "block",
+        "port": 853
+      },
+      {
+        "outboundTag": "tls-repack-google",
+        "domain": [
+          "domain:googlevideo.com"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-google",
+        "domain": [
+          "geosite:google"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-google",
+        "ip": [
+          "geoip:google"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-fastly",
+        "domain": [
+          "geosite:reddit",
+          "geosite:cnn",
+          "domain:buzzfeed.com"
+        ],
+        "ip": [
+          "geoip:fastly"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-meta",
+        "domain": [
+          "geosite:meta"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-meta",
+        "ip": [
+          "geoip:facebook"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-x",
+        "ip": [
+          "geoip:cloudflare"
+        ],
+        "domain": [
+          "domain:x.com",
+          "domain:t.co",
+          "domain:twitter.com"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-cloudflare",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "domain": [
+          "domain:twimg.com"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-cloudflare-try",
+        "ip": [
+          "geoip:cloudflare"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-frommitm-try",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "block",
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tcp-direct",
+        "network": "tcp",
+        "domain": [
+          "domain:ir",
+          "geosite:private",
+          "geosite:category-ir",
+          "geosite:category-ai-cn",
+          "geosite:category-ai-!cn",
+          "geosite:category-ai-ru",
+          "domain:cloudflare.com",
+          "geosite:category-speedtest",
+          "geosite:category-ip-geo-detect"
+        ]
+      },
+      {
+        "outboundTag": "udp-direct",
+        "network": "udp",
+        "domain": [
+          "domain:ir",
+          "geosite:private",
+          "geosite:category-ir",
+          "geosite:category-ai-cn",
+          "geosite:category-ai-!cn",
+          "geosite:category-ai-ru",
+          "domain:cloudflare.com",
+          "geosite:category-speedtest",
+          "geosite:category-ip-geo-detect"
+        ]
+      },
+      {
+        "outboundTag": "block",
+        "ip": [
+          "10.10.34.0/24",
+          "2001:4188:2:600::/64"
+        ]
+      },
+      {
+        "outboundTag": "tcp-direct",
+        "network": "tcp",
+        "ip": [
+          "geoip:private",
+          "geoip:ir"
+        ]
+      },
+      {
+        "outboundTag": "udp-direct",
+        "network": "udp",
+        "ip": [
+          "geoip:private",
+          "geoip:ir"
+        ]
+      },
+      {
+        "outboundTag": "block",
+        "network": "udp",
+        "protocol": [
+          "quic"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "block",
+        "network": "udp",
+        "port": "443",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "udp-direct",
+        "network": "udp",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "tcp-oob-cloudflare",
+        "network": "tcp",
+        "protocol": [
+          "tls"
+        ],
+        "domain": [
+          "full:cloudflare-ech.com"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "tcp-oob-cloudflare",
+        "network": "tcp",
+        "port": "443,2053,2083,2087,2096,8443",
+        "domain": [
+          "full:cloudflare-ech.com"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "redirect-out-h11",
+        "network": "tcp",
+        "port": 443,
+        "domain": [
+          "domain:googlevideo.com"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "redirect-out-h11",
+        "network": "tcp",
+        "port": 443,
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "tcp-direct",
+        "network": "tcp",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "block",
+        "port": "0-65535"
+      },
+      {
+        "outboundTag": "tcp-direct-fraga",
+        "inboundTag": [
+          "domestic-dns"
+        ],
+        "network": "tcp"
+      },
+      {
+        "outboundTag": "udp-direct-fraga",
+        "inboundTag": [
+          "domestic-dns"
+        ],
+        "network": "udp"
+      },
+      {
+        "outboundTag": "tls-repack-dns-fraga",
+        "inboundTag": [
+          "no-filter-dns"
+        ]
+      },
+      {
+        "outboundTag": "dns-out-fraga",
+        "port": 53
+      },
+      {
+        "outboundTag": "block-fraga",
+        "domain": [
+          "geosite:category-ads-all",
+          "geosite:category-doh"
+        ]
+      },
+      {
+        "outboundTag": "block-fraga",
+        "port": 853
+      },
+      {
+        "outboundTag": "tls-repack-google-fraga",
+        "domain": [
+          "domain:googlevideo.com"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-google-fraga",
+        "domain": [
+          "geosite:google"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-google-fraga",
+        "ip": [
+          "geoip:google"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-fastly-fraga",
+        "domain": [
+          "geosite:reddit",
+          "geosite:cnn",
+          "domain:buzzfeed.com"
+        ],
+        "ip": [
+          "geoip:fastly"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-meta-fraga",
+        "domain": [
+          "geosite:meta"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-meta-fraga",
+        "ip": [
+          "geoip:facebook"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-x-fraga",
+        "ip": [
+          "geoip:cloudflare"
+        ],
+        "domain": [
+          "domain:x.com",
+          "domain:t.co",
+          "domain:twitter.com"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-cloudflare-fraga",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "domain": [
+          "domain:twimg.com"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-cloudflare-fraga",
+        "ip": [
+          "geoip:cloudflare"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-frommitm-try-fraga",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "block-fraga",
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tcp-direct-fraga",
+        "network": "tcp",
+        "domain": [
+          "domain:ir",
+          "geosite:private",
+          "geosite:category-ir",
+          "geosite:category-ai-cn",
+          "geosite:category-ai-!cn",
+          "geosite:category-ai-ru",
+          "domain:cloudflare.com",
+          "geosite:category-speedtest",
+          "geosite:category-ip-geo-detect"
+        ]
+      },
+      {
+        "outboundTag": "udp-direct-fraga",
+        "network": "udp",
+        "domain": [
+          "domain:ir",
+          "geosite:private",
+          "geosite:category-ir",
+          "geosite:category-ai-cn",
+          "geosite:category-ai-!cn",
+          "geosite:category-ai-ru",
+          "domain:cloudflare.com",
+          "geosite:category-speedtest",
+          "geosite:category-ip-geo-detect"
+        ]
+      },
+      {
+        "outboundTag": "block-fraga",
+        "ip": [
+          "10.10.34.0/24",
+          "2001:4188:2:600::/64"
+        ]
+      },
+      {
+        "outboundTag": "tcp-direct-fraga",
+        "network": "tcp",
+        "ip": [
+          "geoip:private",
+          "geoip:ir"
+        ]
+      },
+      {
+        "outboundTag": "udp-direct-fraga",
+        "network": "udp",
+        "ip": [
+          "geoip:private",
+          "geoip:ir"
+        ]
+      },
+      {
+        "outboundTag": "block-fraga",
+        "network": "udp",
+        "protocol": [
+          "quic"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "block-fraga",
+        "network": "udp",
+        "port": "443",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "udp-direct-fraga",
+        "network": "udp",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "tcp-fragment-tls-cloudflare-fraga",
+        "network": "tcp",
+        "protocol": [
+          "tls"
+        ],
+        "domain": [
+          "full:cloudflare-ech.com"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "tcp-fragment-tls-cloudflare-fraga",
+        "network": "tcp",
+        "port": "443,2053,2083,2087,2096,8443",
+        "domain": [
+          "full:cloudflare-ech.com"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "redirect-out-h11-fraga",
+        "network": "tcp",
+        "port": 443,
+        "domain": [
+          "domain:googlevideo.com"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "redirect-out-h11-fraga",
+        "network": "tcp",
+        "port": 443,
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "tcp-direct-fraga",
+        "network": "tcp",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "block-fraga",
+        "port": "0-65535"
+      },
+      {
+        "outboundTag": "tcp-direct-fragb",
+        "inboundTag": [
+          "domestic-dns"
+        ],
+        "network": "tcp"
+      },
+      {
+        "outboundTag": "udp-direct-fragb",
+        "inboundTag": [
+          "domestic-dns"
+        ],
+        "network": "udp"
+      },
+      {
+        "outboundTag": "tls-repack-dns-fragb",
+        "inboundTag": [
+          "no-filter-dns"
+        ]
+      },
+      {
+        "outboundTag": "dns-out-fragb",
+        "port": 53
+      },
+      {
+        "outboundTag": "block-fragb",
+        "domain": [
+          "geosite:category-ads-all",
+          "geosite:category-doh"
+        ]
+      },
+      {
+        "outboundTag": "block-fragb",
+        "port": 853
+      },
+      {
+        "outboundTag": "tls-repack-google-fragb",
+        "domain": [
+          "domain:googlevideo.com"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-google-fragb",
+        "domain": [
+          "geosite:google"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-google-fragb",
+        "ip": [
+          "geoip:google"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-fastly-fragb",
+        "domain": [
+          "geosite:reddit",
+          "geosite:cnn",
+          "domain:buzzfeed.com"
+        ],
+        "ip": [
+          "geoip:fastly"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-meta-fragb",
+        "domain": [
+          "geosite:meta"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-meta-fragb",
+        "ip": [
+          "geoip:facebook"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-x-fragb",
+        "ip": [
+          "geoip:cloudflare"
+        ],
+        "domain": [
+          "domain:x.com",
+          "domain:t.co",
+          "domain:twitter.com"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-cloudflare-fragb",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "domain": [
+          "domain:twimg.com"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-cloudflare-fragb",
+        "ip": [
+          "geoip:cloudflare"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tls-repack-frommitm-try-fragb",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "block-fragb",
+        "inboundTag": [
+          "tls-decrypt-h11"
+        ]
+      },
+      {
+        "outboundTag": "tcp-direct-fragb",
+        "network": "tcp",
+        "domain": [
+          "domain:ir",
+          "geosite:private",
+          "geosite:category-ir",
+          "geosite:category-ai-cn",
+          "geosite:category-ai-!cn",
+          "geosite:category-ai-ru",
+          "domain:cloudflare.com",
+          "geosite:category-speedtest",
+          "geosite:category-ip-geo-detect"
+        ]
+      },
+      {
+        "outboundTag": "udp-direct-fragb",
+        "network": "udp",
+        "domain": [
+          "domain:ir",
+          "geosite:private",
+          "geosite:category-ir",
+          "geosite:category-ai-cn",
+          "geosite:category-ai-!cn",
+          "geosite:category-ai-ru",
+          "domain:cloudflare.com",
+          "geosite:category-speedtest",
+          "geosite:category-ip-geo-detect"
+        ]
+      },
+      {
+        "outboundTag": "block-fragb",
+        "ip": [
+          "10.10.34.0/24",
+          "2001:4188:2:600::/64"
+        ]
+      },
+      {
+        "outboundTag": "tcp-direct-fragb",
+        "network": "tcp",
+        "ip": [
+          "geoip:private",
+          "geoip:ir"
+        ]
+      },
+      {
+        "outboundTag": "udp-direct-fragb",
+        "network": "udp",
+        "ip": [
+          "geoip:private",
+          "geoip:ir"
+        ]
+      },
+      {
+        "outboundTag": "block-fragb",
+        "network": "udp",
+        "protocol": [
+          "quic"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "block-fragb",
+        "network": "udp",
+        "port": "443",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "udp-direct-fragb",
+        "network": "udp",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "tcp-fragment-tls-cloudflare-fragb",
+        "network": "tcp",
+        "protocol": [
+          "tls"
+        ],
+        "domain": [
+          "full:cloudflare-ech.com"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "tcp-fragment-tls-cloudflare-fragb",
+        "network": "tcp",
+        "port": "443,2053,2083,2087,2096,8443",
+        "domain": [
+          "full:cloudflare-ech.com"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "redirect-out-h11-fragb",
+        "network": "tcp",
+        "port": 443,
+        "domain": [
+          "domain:googlevideo.com"
+        ],
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "redirect-out-h11-fragb",
+        "network": "tcp",
+        "port": 443,
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "tcp-direct-fragb",
+        "network": "tcp",
+        "ip": [
+          "0.0.0.0/0",
+          "::/0"
+        ]
+      },
+      {
+        "outboundTag": "block-fragb",
+        "port": "0-65535"
+      }
+    ]
+  },
+  "__merged_from__": [
+    "MITM-DomainFronting-oob.jsonc",
+    "MITM-DomainFronting-fragA.jsonc",
+    "MITM-DomainFronting-fragB.jsonc"
+  ],
+  "__note__": "Full Xray reference config: all outbounds/rules of the three upstream profiles, with fragA/fragB tags suffixed so nothing is lost. The 'xvpn' section below is the compact profile the Rust MITM engine actually reads.",
+  "xvpn": {
+    "schema": 2,
+    "remarks": "MITM-DomainFronting-v25-merged + X VPN routing lists",
+    "upstream": {
+      "connect_timeout_ms": 10000,
+      "handshake_timeout_ms": 15000,
+      "read_timeout_ms": 60000,
+      "dns_ttl_sec": 300,
+      "happy_eyeballs_delay_ms": 300,
+      "winner_headstart_ms": 80,
+      "tcp_nodelay": true,
+      "buffer_bytes": 65536,
+      "shapes": [
+        {
+          "id": "oob",
+          "oob": true,
+          "hello": {
+            "lengths": [
+              43
+            ],
+            "delays_ms": [
+              30
+            ],
+            "max_split": 2
+          },
+          "rest": {
+            "lengths": [
+              43
+            ],
+            "delays_ms": [
+              30
+            ],
+            "max_split": 2
+          }
+        },
+        {
+          "id": "fragA",
+          "oob": false,
+          "hello": {
+            "lengths": [
+              6,
+              32,
+              1
+            ],
+            "delays_ms": [
+              0,
+              0,
+              0
+            ],
+            "max_split": 0
+          },
+          "rest": {
+            "lengths": [
+              48,
+              1
+            ],
+            "delays_ms": [
+              1,
+              1
+            ],
+            "max_split": 11
+          }
+        },
+        {
+          "id": "fragB",
+          "oob": false,
+          "hello": {
+            "lengths": [
+              0,
+              38,
+              1
+            ],
+            "delays_ms": [
+              0,
+              0,
+              0
+            ],
+            "max_split": 0
+          },
+          "rest": {
+            "lengths": [
+              48,
+              1
+            ],
+            "delays_ms": [
+              1,
+              1
+            ],
+            "max_split": 11
+          }
+        }
+      ],
+      "sni": [
+        {
+          "contains": [
+            "google",
+            "youtube",
+            "ytimg",
+            "ggpht",
+            "gvt1",
+            "gstatic",
+            "googlevideo",
+            "googleapis",
+            "googletagmanager",
+            "doubleclick",
+            "blogger"
+          ],
+          "name": "www.google.com"
+        },
+        {
+          "contains": [],
+          "name": "example.com"
+        }
+      ]
+    },
+    "dns_hosts": {
+      "dns.redirect": [
+        "2606:4700:4700::1111",
+        "2606:4700:4700::1001",
+        "1.1.1.1",
+        "1.0.0.1"
+      ],
+      "cloudflare.redirect": [
+        "2606:4700:4408::ac40:9bd1",
+        "2a06:98c1:3122::",
+        "188.114.99.0"
+      ],
+      "x.redirect": [
+        "188.114.99.0"
+      ],
+      "fastly.redirect": [
+        "2a04:4e42:200::223",
+        "2a04:4e42::223",
+        "2a04:4e42:400::223",
+        "151.101.64.223",
+        "151.101.0.223",
+        "151.101.128.223",
+        "151.101.192.223"
+      ]
+    },
+    "lists": {
+      "google": [
+        "google.com",
+        "www.google.com",
+        "google.ad",
+        "google.ae",
+        "google.al",
+        "google.am",
+        "google.as",
+        "google.at",
+        "google.az",
+        "google.ba",
+        "google.be",
+        "google.bg",
+        "google.bi",
+        "google.bj",
+        "google.ca",
+        "google.ch",
+        "google.cl",
+        "google.cn",
+        "google.co.il",
+        "google.co.in",
+        "google.co.jp",
+        "google.co.kr",
+        "google.co.uk",
+        "google.com.ar",
+        "google.com.au",
+        "google.com.br",
+        "google.com.tr",
+        "google.de",
+        "google.dk",
+        "google.dz",
+        "google.es",
+        "google.fi",
+        "google.fr",
+        "google.gr",
+        "google.hk",
+        "google.hu",
+        "google.id",
+        "google.ie",
+        "google.it",
+        "google.kz",
+        "google.lt",
+        "google.lv",
+        "google.md",
+        "google.mx",
+        "google.my",
+        "google.nl",
+        "google.no",
+        "google.nz",
+        "google.pl",
+        "google.pt",
+        "google.ro",
+        "google.ru",
+        "google.se",
+        "google.sg",
+        "google.th",
+        "google.tn",
+        "google.tw",
+        "google.ua",
+        "google.uz",
+        "google.vn",
+        "google.com.af",
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "youtube-nocookie.com",
+        "youtu.be",
+        "googlevideo.com",
+        "ytimg.com",
+        "ggpht.com",
+        "gvt1.com",
+        "gvt2.com",
+        "gstatic.com",
+        "googleapis.com",
+        "googleusercontent.com",
+        "googlemail.com",
+        "mail.google.com",
+        "drive.google.com",
+        "docs.google.com",
+        "calendar.google.com",
+        "translate.google.com",
+        "photos.google.com",
+        "news.google.com",
+        "play.google.com",
+        "books.google.com",
+        "googletagmanager.com",
+        "google-analytics.com",
+        "googlesyndication.com",
+        "googleadservices.com",
+        "doubleclick.net",
+        "googlesource.com",
+        "firebaseio.com",
+        "firebase.com",
+        "android.com",
+        "blogger.com",
+        "blogspot.com",
+        "recaptcha.net",
+        "gemini.google.com",
+        "bard.google.com",
+        "ai.google",
+        "deepmind.google",
+        "withgoogle.com",
+        "accounts.google.com",
+        "admin.google.com",
+        "chrome.google.com",
+        "clients2.google.com",
+        "dl.google.com",
+        "redirector.gvt1.com"
+      ],
+      "fastly": [
+        "reddit.com",
+        "www.reddit.com",
+        "old.reddit.com",
+        "np.reddit.com",
+        "i.redd.it",
+        "ii.redd.it",
+        "redd.it",
+        "redditstatic.com",
+        "redditmedia.com",
+        "preview.redd.it",
+        "gateway.reddit.com",
+        "cnn.com",
+        "www.cnn.com",
+        "edition.cnn.com",
+        "cnn.it",
+        "buzzfeed.com",
+        "www.buzzfeed.com",
+        "python.org",
+        "www.python.org",
+        "pypi.org",
+        "pypi.python.org",
+        "files.pythonhosted.org",
+        "pythonhosted.org",
+        "khanacademy.org",
+        "www.khanacademy.org",
+        "fastly.com",
+        "www.fastly.com",
+        "developer.fastly.com",
+        "github.com",
+        "www.github.com",
+        "github.io",
+        "githubusercontent.com",
+        "raw.githubusercontent.com",
+        "githubassets.com",
+        "gist.github.com",
+        "api.github.com",
+        "objects.githubusercontent.com",
+        "github.blog",
+        "npmjs.com",
+        "registry.npmjs.org",
+        "jsdelivr.net",
+        "cdn.jsdelivr.net",
+        "unpkg.com",
+        "yarnpkg.com",
+        "react.dev",
+        "vuejs.org",
+        "developer.mozilla.org",
+        "mozilla.org",
+        "bugzilla.mozilla.org",
+        "addons.mozilla.org",
+        "wikipedia.org",
+        "www.wikipedia.org",
+        "wikimedia.org",
+        "upload.wikimedia.org",
+        "stackoverflow.com",
+        "stackexchange.com",
+        "serverfault.com"
+      ],
+      "meta": [
+        "facebook.com",
+        "www.facebook.com",
+        "fb.com",
+        "m.facebook.com",
+        "web.facebook.com",
+        "instagram.com",
+        "www.instagram.com",
+        "threads.net",
+        "www.threads.net",
+        "whatsapp.com",
+        "whatsapp.net",
+        "web.whatsapp.com",
+        "messenger.com",
+        "meta.com",
+        "www.meta.com",
+        "meta.ai",
+        "fbcdn.net",
+        "cdninstagram.com",
+        "scontent.xx.fbcdn.net",
+        "static.xx.fbcdn.net",
+        "oculus.com",
+        "wit.ai",
+        "atlassolutions.com",
+        "internet.org",
+        "accounts.meta.com",
+        "graph.facebook.com",
+        "connect.facebook.net",
+        "secure.facebook.com",
+        "extern.facebook.com",
+        "facebook-dns.com",
+        "x2p.facebook.net",
+        "fbe2e.com",
+        "facebook.net",
+        "fb.me",
+        "m.me",
+        "api.instagram.com",
+        "graph.instagram.com",
+        "cdn.whatsapp.net",
+        "media.whatsapp.net"
+      ],
+      "x": [
+        "x.com",
+        "www.x.com",
+        "twitter.com",
+        "www.twitter.com",
+        "mobile.twitter.com",
+        "help.twitter.com",
+        "t.co",
+        "syndication.twitter.com",
+        "api.twitter.com",
+        "upload.twitter.com",
+        "twitterusercontent.com",
+        "tweetcdn.com",
+        "xdown.org",
+        "fixupx.com"
+      ],
+      "cloudflare": [
+        "cloudflare-ech.com",
+        "cloudflare.net",
+        "workers.dev",
+        "pages.dev",
+        "r2.dev",
+        "trycloudflare.com",
+        "discord.com",
+        "discordapp.com",
+        "discord.gg",
+        "patreon.com",
+        "substack.com",
+        "notion.so",
+        "canva.com",
+        "canva.cn",
+        "zoom.us",
+        "zoom.com",
+        "binance.com",
+        "coinbase.com",
+        "openai.com",
+        "chatgpt.com",
+        "anthropic.com",
+        "claude.ai",
+        "poe.com",
+        "perplexity.ai",
+        "huggingface.co",
+        "groq.com",
+        "mistral.ai",
+        "together.ai",
+        "replicate.com",
+        "runwayml.com",
+        "midjourney.com",
+        "x.ai",
+        "grok.com",
+        "copilot.microsoft.com",
+        "bing.com",
+        "office.com",
+        "live.com",
+        "outlook.com",
+        "hotmail.com",
+        "microsoft.com",
+        "windows.com",
+        "azure.com",
+        "skype.com",
+        "onedrive.com",
+        "sharepoint.com",
+        "teams.microsoft.com",
+        "xbox.com",
+        "vercel.app",
+        "vercel.com",
+        "netlify.app",
+        "netlify.com",
+        "herokuapp.com",
+        "render.com",
+        "cloudflarestatus.com",
+        "cf-ipfs.com",
+        "warp.plus",
+        "twimg.com",
+        "pbs.twimg.com",
+        "abs.twimg.com",
+        "video.twimg.com",
+        "ton.twimg.com",
+        "syndication.twimg.com"
+      ],
+      "direct": [
+        "ir",
+        "localhost",
+        "example.com",
+        ".local",
+        ".lan",
+        ".home",
+        ".test",
+        "digikala.com",
+        "divar.ir",
+        "filimo.com",
+        "namava.ir",
+        "aparat.com",
+        "shaparak.ir",
+        "bankmelli.ir",
+        "bankmelat.ir",
+        "tejaratbank.ir",
+        "enamad.ir",
+        "irna.ir",
+        "isna.ir",
+        "cloudflare.com",
+        "www.cloudflare.com",
+        "speedtest.net",
+        "www.speedtest.net",
+        "fast.com",
+        "speedof.me",
+        "nperf.com",
+        "ookla.com",
+        "ipinfo.io",
+        "ipapi.co",
+        "ip-api.com",
+        "ifconfig.me",
+        "icanhazip.com",
+        "myip.com",
+        "whatismyipaddress.com",
+        "checkip.amazonaws.com",
+        "api.ipify.org",
+        "ipify.org",
+        "wtfismyip.com",
+        "ipaddress.com",
+        "myipaddress.com",
+        "deepseek.com",
+        "chat.deepseek.com",
+        "api.deepseek.com",
+        "qwen.ai",
+        "qwenlm.github.io",
+        "bailian.com",
+        "aliyun.com",
+        "tencent.com",
+        "baidu.com",
+        "moonshot.cn",
+        "kimi.com",
+        "zhipuai.cn",
+        "bigmodel.cn",
+        "baichuan-ai.com",
+        "minimaxi.com",
+        "01.ai",
+        "sensetime.com",
+        "iflytek.com",
+        "modelscope.cn",
+        "huggingface.cn"
+      ],
+      "block": [
+        "adservice.google.com",
+        "ads.google.com",
+        "googlesyndication.com",
+        "googleadservices.com",
+        "doubleclick.net",
+        "ad.doubleclick.net",
+        "googletagservices.com",
+        "adnxs.com",
+        "amazon-adsystem.com",
+        "taboola.com",
+        "outbrain.com",
+        "criteo.com",
+        "adsrvr.org",
+        "pubmatic.com",
+        "openx.net",
+        "rubiconproject.com",
+        "scorecardresearch.com",
+        "quantserve.com",
+        "hotjar.com",
+        "google-analytics.com",
+        "segment.io",
+        "mixpanel.com",
+        "dns.google",
+        "cloudflare-dns.com",
+        "one.one.one.one",
+        "dns.cloudflare.com",
+        "adguard-dns.io",
+        "dns.adguard.com",
+        "dns.quad9.net",
+        "quad9.net",
+        "dns11.quad9.net",
+        "doh.pub",
+        "doh.mullvad.net",
+        "dns.mullvad.net",
+        "dns.nextdns.io",
+        "nextdns.io",
+        "dns.google.com",
+        "doh.cloudflare-dns.com",
+        "1.1.1.1",
+        "8.8.8.8",
+        "9.9.9.9"
+      ]
+    },
+    "routing": {
+      "lists": {
+        "google": [
+          "google.com",
+          "www.google.com",
+          "google.ad",
+          "google.ae",
+          "google.al",
+          "google.am",
+          "google.as",
+          "google.at",
+          "google.az",
+          "google.ba",
+          "google.be",
+          "google.bg",
+          "google.bi",
+          "google.bj",
+          "google.ca",
+          "google.ch",
+          "google.cl",
+          "google.cn",
+          "google.co.il",
+          "google.co.in",
+          "google.co.jp",
+          "google.co.kr",
+          "google.co.uk",
+          "google.com.ar",
+          "google.com.au",
+          "google.com.br",
+          "google.com.tr",
+          "google.de",
+          "google.dk",
+          "google.dz",
+          "google.es",
+          "google.fi",
+          "google.fr",
+          "google.gr",
+          "google.hk",
+          "google.hu",
+          "google.id",
+          "google.ie",
+          "google.it",
+          "google.kz",
+          "google.lt",
+          "google.lv",
+          "google.md",
+          "google.mx",
+          "google.my",
+          "google.nl",
+          "google.no",
+          "google.nz",
+          "google.pl",
+          "google.pt",
+          "google.ro",
+          "google.ru",
+          "google.se",
+          "google.sg",
+          "google.th",
+          "google.tn",
+          "google.tw",
+          "google.ua",
+          "google.uz",
+          "google.vn",
+          "google.com.af",
+          "youtube.com",
+          "www.youtube.com",
+          "m.youtube.com",
+          "youtube-nocookie.com",
+          "youtu.be",
+          "googlevideo.com",
+          "ytimg.com",
+          "ggpht.com",
+          "gvt1.com",
+          "gvt2.com",
+          "gstatic.com",
+          "googleapis.com",
+          "googleusercontent.com",
+          "googlemail.com",
+          "mail.google.com",
+          "drive.google.com",
+          "docs.google.com",
+          "calendar.google.com",
+          "translate.google.com",
+          "photos.google.com",
+          "news.google.com",
+          "play.google.com",
+          "books.google.com",
+          "googletagmanager.com",
+          "google-analytics.com",
+          "googlesyndication.com",
+          "googleadservices.com",
+          "doubleclick.net",
+          "googlesource.com",
+          "firebaseio.com",
+          "firebase.com",
+          "android.com",
+          "blogger.com",
+          "blogspot.com",
+          "recaptcha.net",
+          "gemini.google.com",
+          "bard.google.com",
+          "ai.google",
+          "deepmind.google",
+          "withgoogle.com",
+          "accounts.google.com",
+          "admin.google.com",
+          "chrome.google.com",
+          "clients2.google.com",
+          "dl.google.com",
+          "redirector.gvt1.com"
+        ],
+        "fastly": [
+          "reddit.com",
+          "www.reddit.com",
+          "old.reddit.com",
+          "np.reddit.com",
+          "i.redd.it",
+          "ii.redd.it",
+          "redd.it",
+          "redditstatic.com",
+          "redditmedia.com",
+          "preview.redd.it",
+          "gateway.reddit.com",
+          "cnn.com",
+          "www.cnn.com",
+          "edition.cnn.com",
+          "cnn.it",
+          "buzzfeed.com",
+          "www.buzzfeed.com",
+          "python.org",
+          "www.python.org",
+          "pypi.org",
+          "pypi.python.org",
+          "files.pythonhosted.org",
+          "pythonhosted.org",
+          "khanacademy.org",
+          "www.khanacademy.org",
+          "fastly.com",
+          "www.fastly.com",
+          "developer.fastly.com",
+          "github.com",
+          "www.github.com",
+          "github.io",
+          "githubusercontent.com",
+          "raw.githubusercontent.com",
+          "githubassets.com",
+          "gist.github.com",
+          "api.github.com",
+          "objects.githubusercontent.com",
+          "github.blog",
+          "npmjs.com",
+          "registry.npmjs.org",
+          "jsdelivr.net",
+          "cdn.jsdelivr.net",
+          "unpkg.com",
+          "yarnpkg.com",
+          "react.dev",
+          "vuejs.org",
+          "developer.mozilla.org",
+          "mozilla.org",
+          "bugzilla.mozilla.org",
+          "addons.mozilla.org",
+          "wikipedia.org",
+          "www.wikipedia.org",
+          "wikimedia.org",
+          "upload.wikimedia.org",
+          "stackoverflow.com",
+          "stackexchange.com",
+          "serverfault.com"
+        ],
+        "meta": [
+          "facebook.com",
+          "www.facebook.com",
+          "fb.com",
+          "m.facebook.com",
+          "web.facebook.com",
+          "instagram.com",
+          "www.instagram.com",
+          "threads.net",
+          "www.threads.net",
+          "whatsapp.com",
+          "whatsapp.net",
+          "web.whatsapp.com",
+          "messenger.com",
+          "meta.com",
+          "www.meta.com",
+          "meta.ai",
+          "fbcdn.net",
+          "cdninstagram.com",
+          "scontent.xx.fbcdn.net",
+          "static.xx.fbcdn.net",
+          "oculus.com",
+          "wit.ai",
+          "atlassolutions.com",
+          "internet.org",
+          "accounts.meta.com",
+          "graph.facebook.com",
+          "connect.facebook.net",
+          "secure.facebook.com",
+          "extern.facebook.com",
+          "facebook-dns.com",
+          "x2p.facebook.net",
+          "fbe2e.com",
+          "facebook.net",
+          "fb.me",
+          "m.me",
+          "api.instagram.com",
+          "graph.instagram.com",
+          "cdn.whatsapp.net",
+          "media.whatsapp.net"
+        ],
+        "x": [
+          "x.com",
+          "www.x.com",
+          "twitter.com",
+          "www.twitter.com",
+          "mobile.twitter.com",
+          "help.twitter.com",
+          "t.co",
+          "syndication.twitter.com",
+          "api.twitter.com",
+          "upload.twitter.com",
+          "twitterusercontent.com",
+          "tweetcdn.com",
+          "xdown.org",
+          "fixupx.com"
+        ],
+        "cloudflare": [
+          "cloudflare-ech.com",
+          "cloudflare.net",
+          "workers.dev",
+          "pages.dev",
+          "r2.dev",
+          "trycloudflare.com",
+          "discord.com",
+          "discordapp.com",
+          "discord.gg",
+          "patreon.com",
+          "substack.com",
+          "notion.so",
+          "canva.com",
+          "canva.cn",
+          "zoom.us",
+          "zoom.com",
+          "binance.com",
+          "coinbase.com",
+          "openai.com",
+          "chatgpt.com",
+          "anthropic.com",
+          "claude.ai",
+          "poe.com",
+          "perplexity.ai",
+          "huggingface.co",
+          "groq.com",
+          "mistral.ai",
+          "together.ai",
+          "replicate.com",
+          "runwayml.com",
+          "midjourney.com",
+          "x.ai",
+          "grok.com",
+          "copilot.microsoft.com",
+          "bing.com",
+          "office.com",
+          "live.com",
+          "outlook.com",
+          "hotmail.com",
+          "microsoft.com",
+          "windows.com",
+          "azure.com",
+          "skype.com",
+          "onedrive.com",
+          "sharepoint.com",
+          "teams.microsoft.com",
+          "xbox.com",
+          "vercel.app",
+          "vercel.com",
+          "netlify.app",
+          "netlify.com",
+          "herokuapp.com",
+          "render.com",
+          "cloudflarestatus.com",
+          "cf-ipfs.com",
+          "warp.plus",
+          "twimg.com",
+          "pbs.twimg.com",
+          "abs.twimg.com",
+          "video.twimg.com",
+          "ton.twimg.com",
+          "syndication.twimg.com"
+        ],
+        "direct": [
+          "ir",
+          "localhost",
+          "example.com",
+          ".local",
+          ".lan",
+          ".home",
+          ".test",
+          "digikala.com",
+          "divar.ir",
+          "filimo.com",
+          "namava.ir",
+          "aparat.com",
+          "shaparak.ir",
+          "bankmelli.ir",
+          "bankmelat.ir",
+          "tejaratbank.ir",
+          "enamad.ir",
+          "irna.ir",
+          "isna.ir",
+          "cloudflare.com",
+          "www.cloudflare.com",
+          "speedtest.net",
+          "www.speedtest.net",
+          "fast.com",
+          "speedof.me",
+          "nperf.com",
+          "ookla.com",
+          "ipinfo.io",
+          "ipapi.co",
+          "ip-api.com",
+          "ifconfig.me",
+          "icanhazip.com",
+          "myip.com",
+          "whatismyipaddress.com",
+          "checkip.amazonaws.com",
+          "api.ipify.org",
+          "ipify.org",
+          "wtfismyip.com",
+          "ipaddress.com",
+          "myipaddress.com",
+          "deepseek.com",
+          "chat.deepseek.com",
+          "api.deepseek.com",
+          "qwen.ai",
+          "qwenlm.github.io",
+          "bailian.com",
+          "aliyun.com",
+          "tencent.com",
+          "baidu.com",
+          "moonshot.cn",
+          "kimi.com",
+          "zhipuai.cn",
+          "bigmodel.cn",
+          "baichuan-ai.com",
+          "minimaxi.com",
+          "01.ai",
+          "sensetime.com",
+          "iflytek.com",
+          "modelscope.cn",
+          "huggingface.cn"
+        ],
+        "block": [
+          "adservice.google.com",
+          "ads.google.com",
+          "googlesyndication.com",
+          "googleadservices.com",
+          "doubleclick.net",
+          "ad.doubleclick.net",
+          "googletagservices.com",
+          "adnxs.com",
+          "amazon-adsystem.com",
+          "taboola.com",
+          "outbrain.com",
+          "criteo.com",
+          "adsrvr.org",
+          "pubmatic.com",
+          "openx.net",
+          "rubiconproject.com",
+          "scorecardresearch.com",
+          "quantserve.com",
+          "hotjar.com",
+          "google-analytics.com",
+          "segment.io",
+          "mixpanel.com",
+          "dns.google",
+          "cloudflare-dns.com",
+          "one.one.one.one",
+          "dns.cloudflare.com",
+          "adguard-dns.io",
+          "dns.adguard.com",
+          "dns.quad9.net",
+          "quad9.net",
+          "dns11.quad9.net",
+          "doh.pub",
+          "doh.mullvad.net",
+          "dns.mullvad.net",
+          "dns.nextdns.io",
+          "nextdns.io",
+          "dns.google.com",
+          "doh.cloudflare-dns.com",
+          "1.1.1.1",
+          "8.8.8.8",
+          "9.9.9.9"
+        ]
+      },
+      "dns_hosts": {
+        "dns.redirect": [
+          "2606:4700:4700::1111",
+          "2606:4700:4700::1001",
+          "1.1.1.1",
+          "1.0.0.1"
+        ],
+        "cloudflare.redirect": [
+          "2606:4700:4408::ac40:9bd1",
+          "2a06:98c1:3122::",
+          "188.114.99.0"
+        ],
+        "x.redirect": [
+          "188.114.99.0"
+        ],
+        "fastly.redirect": [
+          "2a04:4e42:200::223",
+          "2a04:4e42::223",
+          "2a04:4e42:400::223",
+          "151.101.64.223",
+          "151.101.0.223",
+          "151.101.128.223",
+          "151.101.192.223"
+        ]
+      },
+      "routes": [
+        {
+          "id": "block",
+          "action": "block",
+          "domains": [
+            "list:block"
+          ],
+          "sni": "",
+          "dns": "",
+          "shape": ""
+        },
+        {
+          "id": "direct",
+          "action": "direct",
+          "domains": [
+            "list:direct",
+            "domain:ir",
+            "geosite:private",
+            "geosite:category-ir",
+            "geosite:category-ai-cn",
+            "geosite:category-speedtest",
+            "geosite:category-ip-geo-detect",
+            "domain:cloudflare.com"
+          ],
+          "sni": "",
+          "dns": "system",
+          "shape": ""
+        },
+        {
+          "id": "google",
+          "action": "repack",
+          "domains": [
+            "list:google",
+            "domain:googlevideo.com",
+            "geosite:google"
+          ],
+          "sni": "www.google.com",
+          "dns": "doh",
+          "shape": "fragA",
+          "certs": [
+            "fromMitM",
+            "www.google.com",
+            "dns.google",
+            "www.googlevideo.com",
+            "www.youtube.com"
+          ]
+        },
+        {
+          "id": "fastly",
+          "action": "repack",
+          "domains": [
+            "list:fastly",
+            "geosite:reddit",
+            "geosite:cnn",
+            "domain:buzzfeed.com"
+          ],
+          "sni": "www.python.org",
+          "dns": "fastly.redirect",
+          "shape": "oob",
+          "certs": [
+            "fromMitM",
+            "www.python.org",
+            "pypi.org",
+            "khanacademy.org",
+            "fastly.com",
+            "www.reddit.com",
+            "github.com",
+            "raw.githubusercontent.com"
+          ]
+        },
+        {
+          "id": "meta",
+          "action": "repack",
+          "domains": [
+            "list:meta",
+            "geosite:meta"
+          ],
+          "sni": "www.microsoft.com",
+          "dns": "doh",
+          "shape": "fragB",
+          "certs": [
+            "fromMitM",
+            "www.microsoft.com",
+            "www.facebook.com",
+            "www.whatsapp.com",
+            "www.instagram.com",
+            "www.meta.com",
+            "accounts.meta.com"
+          ]
+        },
+        {
+          "id": "x",
+          "action": "repack",
+          "domains": [
+            "list:x",
+            "domain:x.com",
+            "domain:t.co",
+            "domain:twitter.com"
+          ],
+          "sni": "fromMitM",
+          "dns": "x.redirect",
+          "shape": "oob",
+          "certs": [
+            "fromMitM",
+            "x.com",
+            "twitter.com",
+            "twimg.com"
+          ]
+        },
+        {
+          "id": "cloudflare",
+          "action": "repack",
+          "domains": [
+            "list:cloudflare",
+            "full:cloudflare-ech.com",
+            "domain:twimg.com"
+          ],
+          "sni": "fromMitM",
+          "dns": "cloudflare.redirect",
+          "shape": "fragB",
+          "certs": [
+            "fromMitM",
+            "cloudflare-ech.com",
+            "twimg.com"
+          ]
+        },
+        {
+          "id": "fronted-default",
+          "action": "repack",
+          "domains": [
+            "*"
+          ],
+          "sni": "example.com",
+          "dns": "doh",
+          "shape": "fragA",
+          "certs": [
+            "fromMitM",
+            "example.com"
+          ]
+        }
+      ],
+      "note": "Catch-all for unlisted/restricted sites: real IP via DoH, SNI example.com, fragmented ClientHello (fragA); if that fails the engine retries with the real SNI and then the CDN redirect IPs."
+    },
+    "note": "routes are checked in order; 'list:X' expands to lists[X]; domain:X = domain and its subdomains; full:X = exact; '*' = catch-all. action: block/direct/repack. sni 'fromMitM' = original host. dns: doh/system/alias from dns_hosts. shape: oob/fragA/fragB/race."
+  }
+}
